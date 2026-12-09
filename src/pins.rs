@@ -22,7 +22,7 @@ pub const NINJA: &str = "1.13.2";
 /// Python uv installs on Windows has no other.
 pub const TRUSTSTORE: &str = "0.10.5";
 /// CMake from PyPI, like meson and ninja; SVT-AV1 4.3.0 needs at least 3.16.
-pub const CMAKE: &str = "4.4.4";
+pub const CMAKE: &str = "4.5.1";
 /// SVT-AV1 (svtav1enc), built with CMake into the prefix on every operating
 /// system. A git clone checked against the commit, like the monorepo:
 /// GitLab's generated archives carry no stable SHA-256.
@@ -63,16 +63,14 @@ pub const NASM_WIN64: Download = Download {
     dir: "nasm-3.02",
 };
 pub const DAV1D: Download = Download {
-    url: "https://download.videolan.org/pub/videolan/dav1d/1.5.4/dav1d-1.5.4.tar.xz",
-    sha256: "686616b7c69eb88d44459391ab25cac13b6647a3b288835c5784e71c1514a5c5",
-    dir: "dav1d-1.5.4",
+    url: "https://download.videolan.org/pub/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz",
+    sha256: "ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e",
+    dir: "dav1d-1.5.5",
 };
-/// Not 3.0.8: its tarball lacks `tests/api/test-util.c`, which its
-/// `meson.build` names, so meson setup fails.
 pub const PKGCONF: Download = Download {
-    url: "https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.7.tar.xz",
-    sha256: "c926ff491cbd9a331a589160811bd97ab1749b4d5198a519338f2cdfabe6940a",
-    dir: "pkgconf-3.0.7",
+    url: "https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.11.tar.xz",
+    sha256: "d0cd841bc8e55b9da888106c00dc256d05b7d1d8e5a46f4be4eb4c5125bd2dc4",
+    dir: "pkgconf-3.0.11",
 };
 /// LLVM's Windows release, for clang-cl: FFmpeg, SVT-AV1 and the libopus of
 /// griasdi's voice are compiled with it on Windows. cl.exe rejects GNU
@@ -80,9 +78,9 @@ pub const PKGCONF: Download = Download {
 /// decoders. The Visual Studio component is not installed on the build
 /// machines, so the compiler is a pinned download like nasm.
 pub const LLVM_WIN64: Download = Download {
-    url: "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.5/clang+llvm-23.1.5-x86_64-pc-windows-msvc.tar.xz",
-    sha256: "62fdada7f6fa2b73856486dfbbdba3d2c1882991621615bcb55c60207611c6d4",
-    dir: "clang+llvm-23.1.5-x86_64-pc-windows-msvc",
+    url: "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/clang+llvm-23.1.7-x86_64-pc-windows-msvc.tar.xz",
+    sha256: "3e54d03209f260e806a303304766ce1c8451b931f846fbfb94938416c632eac0",
+    dir: "clang+llvm-23.1.7-x86_64-pc-windows-msvc",
 };
 /// libopus for griasdi's voice engine, which calls it directly
 /// (`opusic-sys` without its bundled copy). 1.6.1 because `opusic-sys`
