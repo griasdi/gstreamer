@@ -1,0 +1,32 @@
+# SVT-AV1: AVX-512 target attribute under clang-cl
+#
+# Lets clang-cl compile the AVX-512 kernel SVT-AV1 4.3.1 added to rd_cost.c.
+#
+# `cost_coeffs_mid_raster_2d` uses AVX-512 intrinsics in a file that is
+# built without AVX-512 flags; `TARGET_AVX512` gives the function its
+# target features, but only `#if defined(__GNUC__)`. clang-cl, the Windows
+# compiler of the recipe, does not define `__GNUC__`, so the function has no
+# target attribute, and clang refuses to inline the intrinsics ("always_inline
+# function '_mm512_loadu_si512' requires target feature 'avx512f'"). MSVC's
+# cl needs no attribute, clang does whatever its driver: the attribute now
+# applies under `__clang__` as well. The kernel still runs only on CPUs with
+# AVX-512 (`svt_aom_use_avx512`).
+#
+# Applies to: SVT-AV1 4.3.1 (`src-svtav1`, paths relative to its root), all
+# targets (one checkout serves them all; GCC and clang already take the
+# `__GNUC__` branch).
+# License: BSD-2-Clause with the Alliance for Open Media Patent License 1.0,
+# the license of the file it modifies (patches/README.md).
+diff --git a/Source/Lib/Codec/rd_cost.c b/Source/Lib/Codec/rd_cost.c
+index 8d8cb6e..9ed8750 100644
+--- a/Source/Lib/Codec/rd_cost.c
++++ b/Source/Lib/Codec/rd_cost.c
+@@ -280,7 +280,7 @@ COST_COEFFS_MID(TX_CLASS_VERT)
+ #if EN_AVX512_SUPPORT
+ #include <immintrin.h>
+ 
+-#if defined(__GNUC__)
++#if defined(__GNUC__) || defined(__clang__)
+ #define TARGET_AVX512 __attribute__((target("avx512f,avx512bw,avx512vl,popcnt")))
+ #else
+ #define TARGET_AVX512

@@ -1,9 +1,9 @@
 //! The source patches: unified diffs in `patches/`, applied with `git apply`
-//! to the monorepo checkout once the meson subprojects they touch are
-//! unpacked. A patch that does not apply is an error, so a GStreamer bump
-//! cannot drop a fix silently. Each patch carries its explanation in its
-//! header and is under the license of the file it modifies
-//! (`patches/README.md`).
+//! to the checkout they fix: the monorepo once the meson subprojects they
+//! touch are unpacked, or SVT-AV1's. A patch that does not apply is an
+//! error, so a bump cannot drop a fix silently. Each patch carries its
+//! explanation in its header and is under the license of the file it
+//! modifies (`patches/README.md`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -21,39 +21,66 @@ pub struct Patch {
     pub file: &'static str,
     /// The only operating system it applies to; every one when `None`.
     pub os: Option<Os>,
-    /// The meson subproject it touches, which has to be unpacked first
-    /// (`meson subprojects download`); `None` for a file of the monorepo
-    /// itself.
-    pub subproject: Option<&'static str>,
+    /// The checkout it applies to.
+    pub tree: Tree,
 }
 
-/// The paths in a patch are relative to the root of the monorepo checkout.
-pub const PATCHES: [Patch; 4] = [
+/// The checkout a patch applies to; its paths are relative to that
+/// checkout's root.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Tree {
+    /// The monorepo itself.
+    Monorepo,
+    /// A meson subproject of the monorepo, which has to be unpacked first
+    /// (`meson subprojects download <name>`); the paths are still relative
+    /// to the monorepo's root.
+    Subproject(&'static str),
+    /// SVT-AV1 (`src-svtav1`). One checkout serves every target, so such a
+    /// patch applies to every operating system.
+    SvtAv1,
+}
+
+pub const PATCHES: [Patch; 5] = [
     Patch {
         file: "gst-plugins-bad-svtav1enc-low-delay.patch",
         os: None,
-        subproject: None,
+        tree: Tree::Monorepo,
     },
     Patch {
         file: "gst-plugins-bad-nvcodec-av1-temporal-layers.patch",
         os: None,
-        subproject: None,
+        tree: Tree::Monorepo,
     },
     Patch {
         file: "libva-static-library-and-header-copy.patch",
         os: Some(Os::Linux),
-        subproject: Some("libva"),
+        tree: Tree::Subproject("libva"),
     },
     Patch {
         file: "glib-macos-no-pipe2.patch",
         os: Some(Os::Macos),
-        subproject: Some("glib"),
+        tree: Tree::Subproject("glib"),
+    },
+    Patch {
+        file: "svt-av1-clang-cl-avx512.patch",
+        os: None,
+        tree: Tree::SvtAv1,
     },
 ];
 
 /// The patches that apply to the build for `os`, in order.
 pub fn for_os(os: Os) -> impl Iterator<Item = &'static Patch> {
     PATCHES.iter().filter(move |p| p.os.is_none_or(|o| o == os))
+}
+
+/// The patches of the monorepo and its subprojects for `os`, in order.
+pub fn monorepo(os: Os) -> impl Iterator<Item = &'static Patch> {
+    for_os(os).filter(|p| p.tree != Tree::SvtAv1)
+}
+
+/// The patches of the SVT-AV1 checkout, in order.
+pub fn svtav1() -> impl Iterator<Item = &'static Patch> {
+    PATCHES.iter().filter(|p| p.tree == Tree::SvtAv1)
 }
 
 impl Patch {
@@ -65,8 +92,13 @@ impl Patch {
 /// SHA-256 over the names and contents of the patches for `os`: part of what
 /// a build is stamped with, so editing a patch rebuilds.
 pub fn digest(os: Os) -> Result<String> {
+    digest_of(for_os(os))
+}
+
+/// SHA-256 over the names and contents of `patches`.
+pub fn digest_of<'a>(patches: impl Iterator<Item = &'a Patch>) -> Result<String> {
     let mut hash = Sha256::new();
-    for patch in for_os(os) {
+    for patch in patches {
         let path = patch.path();
         let text = fs::read(&path).with_context(|| format!("read {}", path.display()))?;
         hash.update(patch.file.as_bytes());
@@ -77,9 +109,9 @@ pub fn digest(os: Os) -> Result<String> {
     Ok(hex(&hash.finalize()))
 }
 
-/// Applies `patch` to the monorepo checkout `src`. Idempotent: a tree the
-/// patch has been applied to is left alone. Fails, with git's reasons, when
-/// the patch applies neither forwards nor backwards.
+/// Applies `patch` to its checkout `src`. Idempotent: a tree the patch has
+/// been applied to is left alone. Fails, with git's reasons, when the patch
+/// applies neither forwards nor backwards.
 pub fn apply(src: &Path, patch: &Patch) -> Result<()> {
     let file = patch.path();
     ensure!(file.is_file(), "{} is missing", file.display());
@@ -144,14 +176,16 @@ mod tests {
             [
                 "gst-plugins-bad-svtav1enc-low-delay.patch",
                 "gst-plugins-bad-nvcodec-av1-temporal-layers.patch",
-                "libva-static-library-and-header-copy.patch"
+                "libva-static-library-and-header-copy.patch",
+                "svt-av1-clang-cl-avx512.patch"
             ]
         );
         assert_eq!(
             files(Os::Windows),
             [
                 "gst-plugins-bad-svtav1enc-low-delay.patch",
-                "gst-plugins-bad-nvcodec-av1-temporal-layers.patch"
+                "gst-plugins-bad-nvcodec-av1-temporal-layers.patch",
+                "svt-av1-clang-cl-avx512.patch"
             ]
         );
         assert_eq!(
@@ -159,9 +193,15 @@ mod tests {
             [
                 "gst-plugins-bad-svtav1enc-low-delay.patch",
                 "gst-plugins-bad-nvcodec-av1-temporal-layers.patch",
-                "glib-macos-no-pipe2.patch"
+                "glib-macos-no-pipe2.patch",
+                "svt-av1-clang-cl-avx512.patch"
             ]
         );
+    }
+
+    #[test]
+    fn the_shared_svt_av1_checkout_gets_only_patches_for_every_target() {
+        assert!(svtav1().all(|p| p.os.is_none()));
     }
 
     #[test]

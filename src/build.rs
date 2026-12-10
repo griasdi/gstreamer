@@ -231,12 +231,14 @@ fn build_opus(plan: &Plan, tools: &Tools) -> Result<()> {
     Ok(())
 }
 
-/// SVT-AV1's source at the pinned tag in `src-svtav1`, shared by every
-/// target; a clone of the same commit is reused.
+/// SVT-AV1's source at the pinned tag in `src-svtav1` with its patches
+/// applied, shared by every target; a fetch of the same commit and patches is
+/// reused.
 fn fetch_svtav1(layout: &Layout) -> Result<PathBuf> {
     let src = layout.svtav1_src();
     let marker = src.join(".griasdi-fetched");
-    if fs::read_to_string(&marker).ok().as_deref() == Some(SVTAV1_COMMIT) {
+    let pins = format!("{SVTAV1_COMMIT} {}", patches::digest_of(patches::svtav1())?);
+    if fs::read_to_string(&marker).ok().as_deref() == Some(pins.as_str()) {
         return Ok(src);
     }
     if src.exists() {
@@ -251,7 +253,10 @@ fn fetch_svtav1(layout: &Layout) -> Result<PathBuf> {
         git_head(&src)? == SVTAV1_COMMIT,
         "tag {SVTAV1_TAG} of {SVTAV1_REPO} is not commit {SVTAV1_COMMIT}"
     );
-    fs::write(&marker, SVTAV1_COMMIT)?;
+    for patch in patches::svtav1() {
+        patches::apply(&src, patch)?;
+    }
+    fs::write(&marker, &pins)?;
     Ok(src)
 }
 
@@ -292,7 +297,7 @@ fn fetch_gstreamer(plan: &Plan, tools: &Tools) -> Result<()> {
     let marker = src.join(".griasdi-fetched");
     let pins = format!(
         "{GST_COMMIT} {FFMPEG_COMMIT} {ORC_COMMIT} {}",
-        patches::digest(plan.os)?
+        patches::digest_of(patches::monorepo(plan.os))?
     );
     if fs::read_to_string(&marker).ok().as_deref() == Some(pins.as_str()) {
         return Ok(());
@@ -332,8 +337,8 @@ fn fetch_gstreamer(plan: &Plan, tools: &Tools) -> Result<()> {
             "subproject {dir} is at {head}, not {commit}"
         );
     }
-    for patch in patches::for_os(plan.os) {
-        if let Some(subproject) = patch.subproject {
+    for patch in patches::monorepo(plan.os) {
+        if let patches::Tree::Subproject(subproject) = patch.tree {
             run(tools
                 .meson()
                 .args(["subprojects", "download", subproject])
