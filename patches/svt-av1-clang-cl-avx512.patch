@@ -1,22 +1,40 @@
-# SVT-AV1: AVX-512 target attribute under clang-cl
+# SVT-AV1: AVX-512 target features under clang-cl
 #
-# Lets clang-cl compile the AVX-512 kernel SVT-AV1 4.3.1 added to rd_cost.c.
+# Lets clang-cl compile the AVX-512 kernels of SVT-AV1 4.3.1.
 #
-# `cost_coeffs_mid_raster_2d` uses AVX-512 intrinsics in a file that is
-# built without AVX-512 flags; `TARGET_AVX512` gives the function its
-# target features, but only `#if defined(__GNUC__)`. clang-cl, the Windows
-# compiler of the recipe, does not define `__GNUC__`, so the function has no
-# target attribute, and clang refuses to inline the intrinsics ("always_inline
-# function '_mm512_loadu_si512' requires target feature 'avx512f'"). MSVC's
-# cl needs no attribute, clang does whatever its driver: the attribute now
-# applies under `__clang__` as well. The kernel still runs only on CPUs with
-# AVX-512 (`svt_aom_use_avx512`).
+# clang-cl, the Windows compiler of the recipe, is MSVC to CMake and does
+# not define `__GNUC__`, but unlike MSVC's cl it inlines an intrinsic only
+# into code compiled for its target features ("always_inline function
+# '_mm512_loadu_si512' requires target feature 'avx512f'"). Two places of
+# 4.3.1 give those features only to GCC-style compilers:
+#
+# - `cost_coeffs_mid_raster_2d` in `Source/Lib/Codec/rd_cost.c`, new in
+#   4.3.1, takes AVX-512 from `TARGET_AVX512`, an attribute set only
+#   `#if defined(__GNUC__)`; it is now set under `__clang__` as well.
+# - `variance_window_avx512icl.c` gets `-mavx512vnni` only `if(NOT MSVC)`
+#   (`Source/Lib/ASM_AVX512/CMakeLists.txt`); clang-cl takes the flag too.
+#
+# Both kernels still run only on CPUs that have the features
+# (`svt_aom_use_avx512`, `EB_CPU_FLAGS_AVX512ICL`). GCC and clang already
+# take the changed branches, so the patch changes nothing outside Windows.
 #
 # Applies to: SVT-AV1 4.3.1 (`src-svtav1`, paths relative to its root), all
-# targets (one checkout serves them all; GCC and clang already take the
-# `__GNUC__` branch).
+# targets (one checkout serves them all).
 # License: BSD-2-Clause with the Alliance for Open Media Patent License 1.0,
-# the license of the file it modifies (patches/README.md).
+# the license of the files it modifies (patches/README.md).
+diff --git a/Source/Lib/ASM_AVX512/CMakeLists.txt b/Source/Lib/ASM_AVX512/CMakeLists.txt
+index bbfa686..73e5e37 100644
+--- a/Source/Lib/ASM_AVX512/CMakeLists.txt
++++ b/Source/Lib/ASM_AVX512/CMakeLists.txt
+@@ -67,7 +67,7 @@ set(all_files
+     wiener_convolve_avx512.c
+     )
+ 
+-if(NOT MSVC)
++if(NOT MSVC OR CMAKE_C_COMPILER_ID STREQUAL "Clang")
+     set_source_files_properties(variance_window_avx512icl.c PROPERTIES COMPILE_OPTIONS "-mavx512vnni")
+ endif()
+ 
 diff --git a/Source/Lib/Codec/rd_cost.c b/Source/Lib/Codec/rd_cost.c
 index 8d8cb6e..9ed8750 100644
 --- a/Source/Lib/Codec/rd_cost.c
