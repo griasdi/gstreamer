@@ -21,14 +21,15 @@ pub const NINJA: &str = "1.13.2";
 /// Lets meson's downloads use the operating system's certificate store; the
 /// Python uv installs on Windows has no other.
 pub const TRUSTSTORE: &str = "0.10.5";
-/// CMake from PyPI, like meson and ninja; SVT-AV1 4.3.0 needs at least 3.16.
+/// CMake from PyPI, like meson and ninja; SVT-AV1 4.3.1 needs at least 3.16.
 pub const CMAKE: &str = "4.5.1";
 /// SVT-AV1 (svtav1enc), built with CMake into the prefix on every operating
-/// system. A git clone checked against the commit, like the monorepo:
-/// GitLab's generated archives carry no stable SHA-256.
-pub const SVTAV1_REPO: &str = "https://gitlab.com/AOMediaCodec/SVT-AV1.git";
-pub const SVTAV1_TAG: &str = "v4.3.0";
-pub const SVTAV1_COMMIT: &str = "e3d63405f9ba8219913a7276c2c47d10e5d022fe";
+/// system. A git clone checked against the commit, like the monorepo: the
+/// forge's generated archives carry no stable SHA-256. Upstream moved to
+/// GitHub with 4.3.1; the gitlab.com mirror stopped at 4.3.0.
+pub const SVTAV1_REPO: &str = "https://github.com/AOMediaCodec/SVT-AV1.git";
+pub const SVTAV1_TAG: &str = "v4.3.1";
+pub const SVTAV1_COMMIT: &str = "462771f87694e959cc1d3f9addde23d7015662e3";
 /// Runs its arguments as a command inside the MSVC environment, which meson
 /// finds for itself (`mesonbuild/utils/vsenv.py` of meson 1.12.1); CMake
 /// needs it on Windows the same way meson's `--vsenv` does. `setup_vsenv`

@@ -140,7 +140,7 @@ cargo run --release -- bench [--target <T>]
   the job. The clips are downloaded into `target/gstreamer/tools/downloads/`.
 
 What the build needs, besides a stable Rust toolchain, network access to
-GitLab (freedesktop.org, gitlab.com), github.com, videolan.org, xiph.org,
+GitLab (freedesktop.org), github.com, videolan.org, xiph.org,
 nasm.us, ariadne.space and PyPI, and `git` and `curl`:
 
 - All: [`uv`](https://docs.astral.sh/uv/). It installs a private Python with
