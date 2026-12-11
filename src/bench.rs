@@ -1,8 +1,9 @@
 //! `bench`: times the codec workloads griasdi depends on with the
 //! `gst-launch-1.0` of a finished prefix, so that a change to the recipe's
 //! compiler flags shows up as numbers. Every platform job runs it after
-//! `dist`; a workload that fails fails the job, which makes it the smoke test
-//! of the codecs that ship.
+//! `dist`; a workload that fails, or an H.264 decoder of FFmpeg's in the
+//! prefix, fails the job, which makes it the smoke test of the codecs that
+//! ship.
 //!
 //! Each workload runs once untimed (the first run also scans the prefix into
 //! a fresh registry), then three times timed; the median is reported.
@@ -24,13 +25,6 @@ struct Media {
     sha256: &'static str,
 }
 
-/// The Sintel trailer (CC-BY 3.0, Blender Foundation): H.264 High,
-/// 1920x1080, 24 fps, 1253 frames, plus AAC.
-const H264: Media = Media {
-    url: "https://download.blender.org/durian/trailer/sintel_trailer-1080p.mp4",
-    sha256: "34bbd52a4b89fdf63c8ace50b268da26653a59508288100cd3c23de276db7931",
-};
-
 /// Big Buck Bunny (CC-BY 3.0, Blender Foundation), 10 s: VP9 profile 0,
 /// 1920x1080, 30 fps, 300 frames, no audio.
 const VP9: Media = Media {
@@ -38,8 +32,8 @@ const VP9: Media = Media {
     sha256: "3011a3d7dc742d6c0f37194ba8273e6b09b90fe768d5f11386ff140bc6745d52",
 };
 
-/// One timed pipeline: its gst-launch tokens (`{h264}` and `{vp9}` stand for
-/// the media files) and how many `unit`s one run processes.
+/// One timed pipeline: its gst-launch tokens (`{vp9}` stands for the media
+/// file) and how many `unit`s one run processes.
 struct Workload {
     name: &'static str,
     args: &'static [&'static str],
@@ -49,26 +43,7 @@ struct Workload {
 
 /// No Opus workload: GStreamer's `opusenc` uses its own libopus, not the one
 /// griasdi's voice links; griasdi's survey measures that one.
-const WORKLOADS: [Workload; 5] = [
-    Workload {
-        name: "h264-decode",
-        args: &[
-            "filesrc",
-            "location={h264}",
-            "!",
-            "qtdemux",
-            "!",
-            "h264parse",
-            "!",
-            "avdec_h264",
-            "max-threads=1",
-            "!",
-            "fakesink",
-            "sync=false",
-        ],
-        count: 1253,
-        unit: "frames",
-    },
+const WORKLOADS: [Workload; 4] = [
     Workload {
         name: "vp9-decode",
         args: &[
@@ -168,7 +143,6 @@ pub fn bench(target: Option<&str>) -> Result<()> {
     let launch = layout.prefix.join(format!("bin/gst-launch-1.0{exe}"));
     ensure!(launch.is_file(), "{} is missing", launch.display());
 
-    let h264 = download(&layout.tools(), H264.url, H264.sha256)?;
     let vp9 = download(&layout.tools(), VP9.url, VP9.sha256)?;
 
     let state = layout.base.join(format!("bench-{triple}"));
@@ -197,25 +171,25 @@ pub fn bench(target: Option<&str>) -> Result<()> {
         cpu_model(os),
         std::thread::available_parallelism().map_or(0, |n| n.get())
     );
+    let launch_with = |args: &[String]| {
+        let mut command = Command::new(&launch);
+        command
+            .arg("-q")
+            .args(args)
+            .env("GST_REGISTRY_1_0", &registry)
+            .env("GST_PLUGIN_SYSTEM_PATH_1_0", lib.join("gstreamer-1.0"))
+            .env_remove("GST_PLUGIN_PATH_1_0")
+            .env_remove("GST_PLUGIN_PATH")
+            .env("GST_REGISTRY_FORK", "no")
+            .env(library_path.0, &library_path.1);
+        command
+    };
     for workload in &WORKLOADS {
-        let args: Vec<String> = workload
-            .args
-            .iter()
-            .map(|arg| token(arg, &h264, &vp9))
-            .collect();
+        let args: Vec<String> = workload.args.iter().map(|arg| token(arg, &vp9)).collect();
         let mut seconds = Vec::with_capacity(RUNS);
         for run in 0..=RUNS {
             eprintln!("bench {} run {run} of {RUNS}", workload.name);
-            let mut command = Command::new(&launch);
-            command
-                .arg("-q")
-                .args(&args)
-                .env("GST_REGISTRY_1_0", &registry)
-                .env("GST_PLUGIN_SYSTEM_PATH_1_0", lib.join("gstreamer-1.0"))
-                .env_remove("GST_PLUGIN_PATH_1_0")
-                .env_remove("GST_PLUGIN_PATH")
-                .env("GST_REGISTRY_FORK", "no")
-                .env(library_path.0, &library_path.1);
+            let mut command = launch_with(&args);
             let start = Instant::now();
             let output = command
                 .output()
@@ -246,15 +220,34 @@ pub fn bench(target: Option<&str>) -> Result<()> {
             seconds[2]
         );
     }
+    // griasdi ships no H.264 decoder of its own (FFMPEG_OPTIONS): a pipeline
+    // that needs FFmpeg's must not start.
+    let absent: Vec<String> = [
+        "fakesrc",
+        "num-buffers=0",
+        "!",
+        "avdec_h264",
+        "!",
+        "fakesink",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    let output = launch_with(&absent)
+        .output()
+        .with_context(|| format!("failed to run {}", launch.display()))?;
+    ensure!(
+        !output.status.success(),
+        "the prefix has avdec_h264; FFmpeg's H.264 decoder must not ship"
+    );
+    println!("{:<18} absent", "avdec_h264");
     Ok(())
 }
 
-/// `arg` with `{h264}` and `{vp9}` replaced by the media files, with `/` as
-/// the separator: gst-launch reads `\` as an escape.
-fn token(arg: &str, h264: &Path, vp9: &Path) -> String {
+/// `arg` with `{vp9}` replaced by the media file, with `/` as the separator:
+/// gst-launch reads `\` as an escape.
+fn token(arg: &str, vp9: &Path) -> String {
     let path = |p: &Path| p.display().to_string().replace('\\', "/");
-    arg.replace("{h264}", &path(h264))
-        .replace("{vp9}", &path(vp9))
+    arg.replace("{vp9}", &path(vp9))
 }
 
 /// The CPU's model name, or `unknown`.
@@ -286,12 +279,8 @@ mod tests {
     #[test]
     fn a_windows_media_path_becomes_a_forward_slash_token() {
         assert_eq!(
-            token(
-                "location={h264}",
-                Path::new(r"C:\t\sintel.mp4"),
-                Path::new("v.webm")
-            ),
-            "location=C:/t/sintel.mp4"
+            token("location={vp9}", Path::new(r"C:\t\bunny.webm")),
+            "location=C:/t/bunny.webm"
         );
     }
 }

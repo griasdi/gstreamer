@@ -6,7 +6,7 @@ libraries that go into griasdi's installation, the files that link them, and
 the source they were built from.
 
 griasdi uses GStreamer 1.28.9 with exactly the plugins its player and screen
-sharing need, and FFmpeg's LGPL decoders for H.264, VP9 and AAC, dav1d and
+sharing need, and FFmpeg's LGPL decoders for VP9, AAC and MJPEG, dav1d and
 SVT-AV1 for AV1. The libraries are built from source because no distribution
 carries that set on every platform, and because griasdi changes a few lines of
 LGPL code (`patches/`). Publishing those changes means publishing the
@@ -132,12 +132,13 @@ cargo run --release -- bench [--target <T>]
   made of absolute paths, does not recognise.
 - `release-id` prints the release id; `check-tag` succeeds if its argument is `v`
   plus that id.
-- `bench` times five codec workloads (H.264 and VP9 decoding of pinned clips,
+- `bench` times four codec workloads (VP9 decoding of a pinned clip,
   SVT-AV1 encoding, `videoconvertscale`, `audioresample`) with the
-  `gst-launch-1.0` of a finished prefix of a target the host runs, and prints
-  the median of three runs per workload. Every platform job of the CI runs it
-  after `dist`, so a release's logs show its numbers and a broken codec fails
-  the job. The clips are downloaded into `target/gstreamer/tools/downloads/`.
+  `gst-launch-1.0` of a finished prefix of a target the host runs, prints
+  the median of three runs per workload and checks that `avdec_h264` is
+  absent. Every platform job of the CI runs it after `dist`, so a release's
+  logs show its numbers and a broken codec or an H.264 decoder of FFmpeg's
+  fails the job. The clip is downloaded into `target/gstreamer/tools/downloads/`.
 
 What the build needs, besides a stable Rust toolchain, network access to
 GitLab (freedesktop.org), github.com, videolan.org, xiph.org,
@@ -167,7 +168,7 @@ nasm.us, ariadne.space and PyPI, and `git` and `curl`:
   pkgconf is built into the tools and shipped as `link/bin/pkgconf.exe`.
   FFmpeg, SVT-AV1 and libopus are compiled with clang-cl from the pinned LLVM
   release (downloaded into the tools, about 900 MB): cl.exe rejects the GNU
-  inline assembly of FFmpeg's x86 H.264 and VP9 entropy decoders.
+  inline assembly of FFmpeg's x86 VP9 entropy decoder.
 
 `dist` also needs `git` to see which files of this repository go into the source
 archive: tracked files and untracked ones that are not ignored.

@@ -75,9 +75,9 @@ pub const PKGCONF: Download = Download {
 };
 /// LLVM's Windows release, for clang-cl: FFmpeg, SVT-AV1 and the libopus of
 /// griasdi's voice are compiled with it on Windows. cl.exe rejects GNU
-/// inline assembly, which turns off FFmpeg's x86 H.264 CABAC and VP9 range
-/// decoders. The Visual Studio component is not installed on the build
-/// machines, so the compiler is a pinned download like nasm.
+/// inline assembly, which turns off FFmpeg's x86 VP9 range decoder. The Visual
+/// Studio component is not installed on the build machines, so the compiler is
+/// a pinned download like nasm.
 pub const LLVM_WIN64: Download = Download {
     url: "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/clang+llvm-23.1.7-x86_64-pc-windows-msvc.tar.xz",
     sha256: "3e54d03209f260e806a303304766ce1c8451b931f846fbfb94938416c632eac0",
@@ -132,7 +132,9 @@ pub const PLUGINS: [&str; 21] = [
     "mpegtsdemux",
     "videoparsersbad",
     "opus",
-    // avdec_h264, avdec_vp9, avdec_aac: the LGPL FFmpeg of the prefix.
+    // avdec_vp9, avdec_aac, avdec_mjpeg: the LGPL FFmpeg of the prefix; no H.264
+    // decoder (griasdi plays H.264 only through the system's or the graphics
+    // card's decoder).
     "libav",
     // The screen share's test sources and frame rate (`griasdi-screen`).
     "audiotestsrc",
@@ -162,7 +164,7 @@ pub const WINDOWS_PLUGINS: [&str; 6] = [
 pub const MACOS_PLUGINS: [&str; 3] = ["osxaudio", "svtav1", "applemedia"];
 
 /// The FFmpeg components gst-libav uses; every other FFmpeg feature is off.
-pub const FFMPEG_OPTIONS: [&str; 18] = [
+pub const FFMPEG_OPTIONS: [&str; 17] = [
     "avcodec=enabled",
     "avformat=enabled",
     "avfilter=enabled",
@@ -174,7 +176,6 @@ pub const FFMPEG_OPTIONS: [&str; 18] = [
     "ffmpeg=disabled",
     "ffplay=disabled",
     "ffprobe=disabled",
-    "h264_decoder=enabled",
     "vp9_decoder=enabled",
     "aac_decoder=enabled",
     // `avdec_mjpeg`, for capture devices that send their large modes as MJPEG.
