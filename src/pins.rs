@@ -16,13 +16,13 @@ pub const FFMPEG_COMMIT: &str = "cde7209117ec2be9da087b9e5f96d48450fdecd2";
 pub const ORC_COMMIT: &str = "141218e37a1da2ffa1f3f1c996092f61782f3235";
 /// Build tools from PyPI, installed with `uv`.
 pub const PYTHON: &str = "3.12";
-pub const MESON: &str = "1.12.1";
+pub const MESON: &str = "1.13.1";
 pub const NINJA: &str = "1.13.2";
 /// Lets meson's downloads use the operating system's certificate store; the
 /// Python uv installs on Windows has no other.
 pub const TRUSTSTORE: &str = "0.10.5";
 /// CMake from PyPI, like meson and ninja; SVT-AV1 4.3.1 needs at least 3.16.
-pub const CMAKE: &str = "4.5.1";
+pub const CMAKE: &str = "4.5.2";
 /// SVT-AV1 (svtav1enc), built with CMake into the prefix on every operating
 /// system. A git clone checked against the commit, like the monorepo: the
 /// forge's generated archives carry no stable SHA-256. Upstream moved to
@@ -31,7 +31,7 @@ pub const SVTAV1_REPO: &str = "https://github.com/AOMediaCodec/SVT-AV1.git";
 pub const SVTAV1_TAG: &str = "v4.3.1";
 pub const SVTAV1_COMMIT: &str = "462771f87694e959cc1d3f9addde23d7015662e3";
 /// Runs its arguments as a command inside the MSVC environment, which meson
-/// finds for itself (`mesonbuild/utils/vsenv.py` of meson 1.12.1); CMake
+/// finds for itself (`mesonbuild/utils/vsenv.py` of meson 1.13.1); CMake
 /// needs it on Windows the same way meson's `--vsenv` does. `setup_vsenv`
 /// runs meson's own command to capture the environment, which must be set
 /// first, as `python -m mesonbuild.mesonmain` (`set_meson_command`).
@@ -64,20 +64,21 @@ pub const NASM_WIN64: Download = Download {
     dir: "nasm-3.02",
 };
 pub const DAV1D: Download = Download {
-    url: "https://download.videolan.org/pub/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz",
-    sha256: "ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e",
-    dir: "dav1d-1.5.5",
+    url: "https://download.videolan.org/pub/videolan/dav1d/1.6.0/dav1d-1.6.0.tar.xz",
+    sha256: "bf6e056c1260cd0de03bacc41a49c738809750c7c3544ec2629070dc512562b7",
+    dir: "dav1d-1.6.0",
 };
 pub const PKGCONF: Download = Download {
-    url: "https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.11.tar.xz",
-    sha256: "d0cd841bc8e55b9da888106c00dc256d05b7d1d8e5a46f4be4eb4c5125bd2dc4",
-    dir: "pkgconf-3.0.11",
+    url: "https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.12.tar.xz",
+    sha256: "0f97be8a3e716e5fb8b9269dc66585a5904a51e85086c160d37d4d5f7cd1c2df",
+    dir: "pkgconf-3.0.12",
 };
 /// LLVM's Windows release, for clang-cl: FFmpeg, SVT-AV1 and the libopus of
 /// griasdi's voice are compiled with it on Windows. cl.exe rejects GNU
 /// inline assembly, which turns off FFmpeg's x86 VP9 range decoder. The Visual
 /// Studio component is not installed on the build machines, so the compiler is
-/// a pinned download like nasm.
+/// a pinned download like nasm. 23.1.8 was released without an archive for
+/// x86_64 Windows, so 23.1.7 is the newest that fits.
 pub const LLVM_WIN64: Download = Download {
     url: "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/clang+llvm-23.1.7-x86_64-pc-windows-msvc.tar.xz",
     sha256: "3e54d03209f260e806a303304766ce1c8451b931f846fbfb94938416c632eac0",

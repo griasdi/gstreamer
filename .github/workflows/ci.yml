@@ -68,23 +68,23 @@ jobs:
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-24.04
             uv: uv-x86_64-unknown-linux-gnu.tar.gz
-            uv_sha256: 9167d72b3319674b6303c4cbe071854bba13ebdf3d76b1a7cbdc175471fb66d6
+            uv_sha256: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
           - target: aarch64-unknown-linux-gnu
             runner: ubuntu-24.04-arm
             uv: uv-aarch64-unknown-linux-gnu.tar.gz
-            uv_sha256: 6524bd338177ed50d035d39354e12545e993bbeba2ecbddf0480c5b3a81d313f
+            uv_sha256: 8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef
           - target: x86_64-pc-windows-msvc
             runner: windows-2025
             uv: uv-x86_64-pc-windows-msvc.zip
-            uv_sha256: 75d05de6762778c31ee183398de7dd15093fad0ed90b1f236d8205ea5ec00c90
+            uv_sha256: 4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f
           - target: aarch64-apple-darwin
             runner: macos-15
             uv: uv-aarch64-apple-darwin.tar.gz
-            uv_sha256: 50487ae565ccd96e499056b4674d438f4c53170202617b4c759defe0c6a1b544
+            uv_sha256: 9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 340
     env:
-      UV_VERSION: "0.12.23"
+      UV_VERSION: "0.14.0"
       UV_ASSET: ${{ matrix.uv }}
       UV_SHA256: ${{ matrix.uv_sha256 }}
       TARGET: ${{ matrix.target }}
